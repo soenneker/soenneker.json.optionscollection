@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -85,6 +86,10 @@ public static class JsonOptionsCollection
     private static JsonSerializerOptions GetReflectionProfile(ref JsonSerializerOptions? cached, JsonSerializerDefaults defaults,
         bool indented, bool relaxed, bool enums, bool comments)
     {
+        JsonSerializerOptions? profile = Volatile.Read(ref cached);
+        if (profile is not null)
+            return profile;
+
         lock (_sync)
         {
             if (cached is not null)
@@ -94,7 +99,8 @@ public static class JsonOptionsCollection
                 options.Converters.Add(new JsonStringEnumConverter());
             options.TypeInfoResolver = new DefaultJsonTypeInfoResolver();
             options.MakeReadOnly();
-            return cached = options;
+            Volatile.Write(ref cached, options);
+            return options;
         }
     }
 
