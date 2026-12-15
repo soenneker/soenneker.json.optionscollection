@@ -41,6 +41,6 @@
         <None Include="..\..\README.md" Pack="true" PackagePath="\" />
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
-        <PackageReference Include="Soenneker.Enums.JsonOptions" Version="11.0.778" />
+        <PackageReference Include="Soenneker.Enums.JsonOptions" Version="11.0.779" />
     </ItemGroup>
 </Project>
