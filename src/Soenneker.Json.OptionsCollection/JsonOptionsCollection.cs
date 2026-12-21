@@ -23,7 +23,7 @@ public static class JsonOptionsCollection
     {
         [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-        get => GetReflectionProfile(ref _general, JsonSerializerDefaults.General, false, false, false, true);
+        get => Volatile.Read(ref _general) ?? InitializeProfile(ref _general, JsonSerializerDefaults.General, false, false, false, true);
     }
 
     /// <summary>Gets the read-only Web reflection-based JSON profile.</summary>
@@ -31,7 +31,7 @@ public static class JsonOptionsCollection
     {
         [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-        get => GetReflectionProfile(ref _web, JsonSerializerDefaults.Web, false, false, true, true);
+        get => Volatile.Read(ref _web) ?? InitializeProfile(ref _web, JsonSerializerDefaults.Web, false, false, true, true);
     }
 
     /// <summary>Gets the read-only Pretty reflection-based JSON profile.</summary>
@@ -39,7 +39,7 @@ public static class JsonOptionsCollection
     {
         [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-        get => GetReflectionProfile(ref _pretty, JsonSerializerDefaults.General, true, true, true, false);
+        get => Volatile.Read(ref _pretty) ?? InitializeProfile(ref _pretty, JsonSerializerDefaults.General, true, true, true, false);
     }
 
     /// <summary>Gets the read-only PrettySafe reflection-based JSON profile.</summary>
@@ -47,7 +47,7 @@ public static class JsonOptionsCollection
     {
         [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-        get => GetReflectionProfile(ref _prettySafe, JsonSerializerDefaults.General, true, false, true, false);
+        get => Volatile.Read(ref _prettySafe) ?? InitializeProfile(ref _prettySafe, JsonSerializerDefaults.General, true, false, true, false);
     }
 
     /// <summary>Gets a read-only reflection-based profile.</summary>
@@ -55,7 +55,7 @@ public static class JsonOptionsCollection
     /// <returns>The cached profile.</returns>
     [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-    public static JsonSerializerOptions GetOptionsFromType(JsonOptionType? optionType) => optionType?.Value switch
+    public static JsonSerializerOptions GetOptionsFromType(JsonOptionType? optionType) => optionType is null ? WebOptions : optionType.Value switch
     {
         JsonOptionType.GeneralValue => GeneralOptions,
         JsonOptionType.PrettyValue => PrettyOptions,
@@ -83,13 +83,9 @@ public static class JsonOptionsCollection
 
     [RequiresUnreferencedCode("Reflection-based profiles require preserved model members. Use CreateOptions with a generated JSON context in trimmed applications.")]
         [RequiresDynamicCode("Reflection-based profiles and runtime enum converters require dynamic code. Use CreateOptions with a generated JSON context for AOT.")]
-    private static JsonSerializerOptions GetReflectionProfile(ref JsonSerializerOptions? cached, JsonSerializerDefaults defaults,
+    private static JsonSerializerOptions InitializeProfile(ref JsonSerializerOptions? cached, JsonSerializerDefaults defaults,
         bool indented, bool relaxed, bool enums, bool comments)
     {
-        JsonSerializerOptions? profile = Volatile.Read(ref cached);
-        if (profile is not null)
-            return profile;
-
         lock (_sync)
         {
             if (cached is not null)
